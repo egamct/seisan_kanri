@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>精算管理</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --cat-home: #0d9488;
+      --cat-home-bg: #f0fdfa;
+      --cat-work: #4f46e5;
+      --cat-work-bg: #eef2ff;
+      --cat-other: #d97706;
+      --cat-other-bg: #fffbeb;
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0 0 96px;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .app-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 19px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      background: var(--bg);
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+    }
+
+    /* サマリーカード */
+    .summary-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .summary-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+    }
+
+    .summary-label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .summary-amount {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .summary-count {
+      font-size: 13px;
+      color: var(--muted);
+      margin-left: 6px;
+      font-weight: 600;
+    }
+
+    /* 区分タブ */
+    .cat-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .cat-tab {
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .cat-tab .tab-name {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .cat-tab .tab-val {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cat-tab.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .cat-tab.active .tab-name,
+    .cat-tab.active .tab-val {
+      color: var(--primary);
+    }
+
+    /* メインビュー切り替え */
+    .view-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      background: #e5e7eb;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      gap: 4px;
+    }
+
+    .view-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 6px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #4b5563;
+      cursor: pointer;
+    }
+
+    .view-btn.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    /* 相手ごとの合計バー */
+    .person-filter-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .person-filter-bar::-webkit-scrollbar { display: none; }
+
+    .person-chip {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .person-chip.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    .person-chip .chip-amt {
+      opacity: 0.78;
+      font-weight: 700;
+    }
+
+    /* カード一覧 */
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      border: 1px solid transparent;
+    }
+
+    .item-card.settled {
+      opacity: 0.88;
+      background: #fafafa;
+    }
+
+    .check-wrap {
+      flex: 0 0 auto;
+      padding-top: 2px;
+    }
+
+    .check-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      color: transparent;
+      font-size: 19px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .check-btn:hover {
+      border-color: var(--success);
+    }
+
+    .check-btn.checked {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    .item-body {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .item-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .badge.home { background: var(--cat-home-bg); color: var(--cat-home); }
+    .badge.work { background: var(--cat-work-bg); color: var(--cat-work); }
+    .badge.other { background: var(--cat-other-bg); color: var(--cat-other); }
+
+    .item-date {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .item-person {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .item-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .item-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+      word-break: break-word;
+    }
+
+    .item-right {
+      flex: 0 0 auto;
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .item-amount {
+      font-size: 17px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .mini-btn.undo {
+      color: var(--primary);
+      border-color: #bfdbfe;
+      background: var(--primary-soft);
+    }
+
+    .mini-btn.del {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: var(--danger-soft);
+    }
+
+    /* 相手別集計カード */
+    .person-summary-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .person-summary-card:active {
+      background: #f9fafb;
+    }
+
+    .person-name {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .person-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .person-total {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 14px;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    /* FAB 登録ボタン */
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: 20px;
+      z-index: 25;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .fab:active {
+      background: var(--primary-hover);
+      transform: translateY(1px);
+    }
+
+    /* モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 40;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+      .modal {
+        border-radius: 18px !important;
+      }
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--card);
+      border-radius: 18px 18px 0 0;
+      padding: 18px 18px 24px;
+      box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.16);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      border: none;
+      background: var(--bg);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 15px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .cat-radio-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .cat-radio {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #f9fafb;
+      color: var(--muted);
+    }
+
+    .cat-radio.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .quick-chip {
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .primary-btn {
+      width: 100%;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      padding: 13px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .secondary-btn {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 11px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .danger-btn {
+      width: 100%;
+      border: 1px solid #fecaca;
+      background: var(--danger-soft);
+      color: var(--danger);
+      padding: 11px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .settings-section {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .settings-section:last-child {
+      border-bottom: none;
+    }
+
+    .settings-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%) translateY(20px);
+      background: #111827;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 50;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    }
+
+    .toast.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast button {
+      border: none;
+      background: #3b82f6;
+      color: #fff;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hint-text {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="app-title">精算管理</div>
+    <button class="icon-btn" id="openSettingsBtn" aria-label="設定" title="設定">⚙️</button>
+  </div>
+</header>
+
+<main class="container">
+  <!-- 上部サマリー -->
+  <section class="summary-card">
+    <div class="summary-top">
+      <span class="summary-label">未回収 合計</span>
+      <div>
+        <span class="summary-amount" id="totalUnsettled">¥0</span>
+        <span class="summary-count" id="totalUnsettledCount">0件</span>
+      </div>
+    </div>
+    <div class="cat-tabs" id="catTabs">
+      <button class="cat-tab active" data-cat="all">
+        <span class="tab-name">すべて</span>
+        <span class="tab-val" id="sum-all">¥0</span>
+      </button>
+      <button class="cat-tab" data-cat="家庭">
+        <span class="tab-name">家庭</span>
+        <span class="tab-val" id="sum-家庭">¥0</span>
+      </button>
+      <button class="cat-tab" data-cat="会社">
+        <span class="tab-name">会社</span>
+        <span class="tab-val" id="sum-会社">¥0</span>
+      </button>
+      <button class="cat-tab" data-cat="その他">
+        <span class="tab-name">その他</span>
+        <span class="tab-val" id="sum-その他">¥0</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ビュー切り替え -->
+  <nav class="view-switch">
+    <button class="view-btn active" data-view="unsettled">未回収</button>
+    <button class="view-btn" data-view="byPerson">相手別合計</button>
+    <button class="view-btn" data-view="settled">回収済み</button>
+  </nav>
+
+  <!-- 相手フィルタ（未回収のみ） -->
+  <div class="person-filter-bar" id="personFilterBar" style="display:none;"></div>
+
+  <!-- 一覧 -->
+  <section id="listContainer" class="list"></section>
+</main>
+
+<!-- 追加ボタン -->
+<button class="fab" id="openAddModalBtn">＋ 登録</button>
+
+<!-- 登録・編集モーダル -->
+<div class="modal-backdrop" id="itemModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="itemModalTitle">立替・貸付を登録</div>
+      <button class="close-btn" data-close="itemModal">×</button>
+    </div>
+    <form id="itemForm">
+      <input type="hidden" id="editId" />
+
+      <div class="form-group">
+        <label>区分</label>
+        <div class="cat-radio-group" id="catRadioGroup">
+          <button type="button" class="cat-radio active" data-value="家庭">家庭</button>
+          <button type="button" class="cat-radio" data-value="会社">会社</button>
+          <button type="button" class="cat-radio" data-value="その他">その他</button>
+        </div>
+        <input type="hidden" id="fieldCategory" value="家庭" />
+      </div>
+
+      <div class="form-group">
+        <label for="fieldDate">日付</label>
+        <input type="date" id="fieldDate" required />
+      </div>
+
+      <div class="form-group">
+        <label for="fieldPerson">相手</label>
+        <input type="text" id="fieldPerson" placeholder="例：妻、会社（経理）、総務" required />
+        <div class="quick-chips" id="personQuickChips"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="fieldTitle">内容</label>
+        <input type="text" id="fieldTitle" placeholder="例：コピー用紙、夕飯の買い出し" required />
+      </div>
+
+      <div class="form-group">
+        <label for="fieldAmount">金額（円）</label>
+        <input type="number" id="fieldAmount" inputmode="numeric" min="1" step="1" placeholder="例：3500" required />
+      </div>
+
+      <div class="form-group">
+        <label for="fieldNote">メモ（任意）</label>
+        <input type="text" id="fieldNote" placeholder="例：領収書あり、PayPay予定" />
+      </div>
+
+      <button type="submit" class="primary-btn" id="saveItemBtn">登録する</button>
+    </form>
+  </div>
+</div>
+
+<!-- 設定モーダル -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">⚙️ 設定</div>
+      <button class="close-btn" data-close="settingsModal">×</button>
+    </div>
+
+    <div class="settings-section">
+      <label for="presetPeopleInput">「よく使う相手」の候補（カンマ区切り）</label>
+      <input type="text" id="presetPeopleInput" placeholder="例：家族,会社,総務" />
+      <p class="hint-text">登録画面でワンタップ入力できる候補ボタンになります。</p>
+      <button type="button" class="primary-btn" id="savePresetBtn" style="margin-top:8px; padding:10px;">候補を保存</button>
+    </div>
+
+    <div class="settings-section">
+      <label for="retentionDaysInput">回収済み履歴の自動削除日数</label>
+      <input type="number" id="retentionDaysInput" min="7" max="3650" step="1" />
+      <p class="hint-text">初期値は 180日（約半年）。回収日からこの日数を過ぎた履歴を自動で削除します。</p>
+      <button type="button" class="primary-btn" id="saveRetentionBtn" style="margin-top:8px; padding:10px;">日数を保存</button>
+    </div>
+
+    <div class="settings-section">
+      <label>バックアップ・データ移行</label>
+      <div class="settings-btn-row">
+        <button type="button" class="secondary-btn" id="exportJsonBtn">JSON保存</button>
+        <button type="button" class="secondary-btn" id="exportCsvBtn">CSV保存</button>
+      </div>
+      <div style="margin-top:8px;">
+        <button type="button" class="secondary-btn" id="importJsonBtn">JSON読み込み（復元）</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <label>データリセット</label>
+      <button type="button" class="danger-btn" id="clearAllBtn">すべてのデータを消去</button>
+    </div>
+  </div>
+</div>
+
+<!-- トースト通知（元に戻す） -->
+<div class="toast" id="toast">
+  <span id="toastMsg"></span>
+  <button type="button" id="toastUndoBtn" style="display:none;">元に戻す</button>
+</div>
+
+<script>
+  (() => {
+    const STORAGE_KEY = 'seisan_kanri_v1';
+    const DEFAULT_SETTINGS = {
+      retentionDays: 180,
+      presetPeople: ['家族', '会社']
+    };
+
+    let state = loadState();
+    let currentCat = 'all';
+    let currentView = 'unsettled'; // unsettled | byPerson | settled
+    let currentPersonFilter = 'all';
+    let lastUndoAction = null;
+    let toastTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { items: [], settings: { ...DEFAULT_SETTINGS } };
+        const parsed = JSON.parse(raw);
+        return {
+          items: Array.isArray(parsed.items) ? parsed.items : [],
+          settings: {
+            retentionDays: Number(parsed.settings?.retentionDays) || 180,
+            presetPeople: Array.isArray(parsed.settings?.presetPeople)
+              ? parsed.settings.presetPeople
+              : [...DEFAULT_SETTINGS.presetPeople]
+          }
+        };
+      } catch (e) {
+        return { items: [], settings: { ...DEFAULT_SETTINGS } };
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function todayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatYen(num) {
+      return '¥' + Number(num || 0).toLocaleString('ja-JP');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function badgeClass(cat) {
+      if (cat === '家庭') return 'home';
+      if (cat === '会社') return 'work';
+      return 'other';
+    }
+
+    // 半年（設定日数）経過した回収済み履歴を自動削除
+    function cleanupExpired() {
+      const days = Math.max(1, Number(state.settings.retentionDays) || 180);
+      const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+      const before = state.items.length;
+      state.items = state.items.filter(item => {
+        if (!item.settled || !item.settledDate) return true;
+        const t = new Date(item.settledDate + 'T00:00:00').getTime();
+        if (Number.isNaN(t)) return true;
+        return t >= cutoff;
+      });
+      if (state.items.length !== before) {
+        saveState();
+      }
+    }
+
+    function showToast(msg, undoFn = null) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toastMsg');
+      const undoBtn = document.getElementById('toastUndoBtn');
+      msgEl.textContent = msg;
+      lastUndoAction = undoFn;
+      undoBtn.style.display = undoFn ? 'inline-block' : 'none';
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+        lastUndoAction = null;
+      }, 4200);
+    }
+
+    document.getElementById('toastUndoBtn').addEventListener('click', () => {
+      if (typeof lastUndoAction === 'function') {
+        lastUndoAction();
+        lastUndoAction = null;
+      }
+      document.getElementById('toast').classList.remove('show');
+    });
+
+    function renderSummary() {
+      const unsettled = state.items.filter(i => !i.settled);
+      const sums = { all: 0, 家庭: 0, 会社: 0, その他: 0 };
+      let activeCount = 0;
+
+      unsettled.forEach(item => {
+        const amt = Number(item.amount) || 0;
+        sums.all += amt;
+        if (sums[item.category] !== undefined) sums[item.category] += amt;
+        if (currentCat === 'all' || item.category === currentCat) {
+          activeCount++;
+        }
+      });
+
+      document.getElementById('sum-all').textContent = formatYen(sums.all);
+      document.getElementById('sum-家庭').textContent = formatYen(sums['家庭']);
+      document.getElementById('sum-会社').textContent = formatYen(sums['会社']);
+      document.getElementById('sum-その他').textContent = formatYen(sums['その他']);
+
+      document.getElementById('totalUnsettled').textContent = formatYen(sums[currentCat] ?? sums.all);
+      document.getElementById('totalUnsettledCount').textContent = `${activeCount}件`;
+    }
+
+    function renderPersonFilterBar(items) {
+      const bar = document.getElementById('personFilterBar');
+      if (currentView !== 'unsettled' || items.length === 0) {
+        bar.style.display = 'none';
+        return;
+      }
+
+      const map = new Map();
+      items.forEach(i => {
+        const key = i.person.trim() || '（未入力）';
+        map.set(key, (map.get(key) || 0) + (Number(i.amount) || 0));
+      });
+
+      if (currentPersonFilter !== 'all' && !map.has(currentPersonFilter)) {
+        currentPersonFilter = 'all';
+      }
+
+      if (map.size <= 1) {
+        bar.style.display = 'none';
+        return;
+      }
+
+      bar.style.display = 'flex';
+      let html = `<button class="person-chip ${currentPersonFilter === 'all' ? 'active' : ''}" data-person="all">全員</button>`;
+      [...map.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .forEach(([person, total]) => {
+          const active = currentPersonFilter === person ? 'active' : '';
+          html += `<button class="person-chip ${active}" data-person="${escapeHtml(person)}">${escapeHtml(person)} <span class="chip-amt">${formatYen(total)}</span></button>`;
+        });
+
+      bar.innerHTML = html;
+      bar.querySelectorAll('.person-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentPersonFilter = btn.dataset.person;
+          render();
+        });
+      });
+    }
+
+    function renderList() {
+      const container = document.getElementById('listContainer');
+      const byCat = state.items.filter(i => currentCat === 'all' || i.category === currentCat);
+
+      if (currentView === 'unsettled') {
+        const unsettled = byCat.filter(i => !i.settled);
+        renderPersonFilterBar(unsettled);
+
+        const filtered = unsettled
+          .filter(i => currentPersonFilter === 'all' || i.person.trim() === currentPersonFilter)
+          .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt);
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="empty-state">未回収のデータはありません。<br>右下の「＋ 登録」から追加できます。</div>`;
+          return;
+        }
+
+        container.innerHTML = filtered.map(item => `
+          <article class="item-card">
+            <div class="check-wrap">
+              <button type="button" class="check-btn" data-toggle="${item.id}" title="回収済みにする">✓</button>
+            </div>
+            <div class="item-body">
+              <div class="item-meta">
+                <span class="badge ${badgeClass(item.category)}">${escapeHtml(item.category)}</span>
+                <span class="item-date">${escapeHtml(item.date)}</span>
+                <span class="item-person">${escapeHtml(item.person)}</span>
+              </div>
+              <div class="item-title">${escapeHtml(item.title)}</div>
+              ${item.note ? `<div class="item-note">${escapeHtml(item.note)}</div>` : ''}
+            </div>
+            <div class="item-right">
+              <div class="item-amount">${formatYen(item.amount)}</div>
+              <div class="item-actions">
+                <button type="button" class="mini-btn" data-edit="${item.id}">編集</button>
+              </div>
+            </div>
+          </article>
+        `).join('');
+      } else if (currentView === 'byPerson') {
+        document.getElementById('personFilterBar').style.display = 'none';
+        const unsettled = byCat.filter(i => !i.settled);
+        const map = new Map();
+
+        unsettled.forEach(i => {
+          const key = i.person.trim() || '（未入力）';
+          if (!map.has(key)) map.set(key, { total: 0, count: 0 });
+          const rec = map.get(key);
+          rec.total += Number(i.amount) || 0;
+          rec.count += 1;
+        });
+
+        const rows = [...map.entries()].sort((a, b) => b[1].total - a[1].total);
+        if (rows.length === 0) {
+          container.innerHTML = `<div class="empty-state">未回収の相手別データはありません。</div>`;
+          return;
+        }
+
+        container.innerHTML = rows.map(([person, info]) => `
+          <div class="person-summary-card" data-jump-person="${escapeHtml(person)}">
+            <div>
+              <div class="person-name">${escapeHtml(person)}</div>
+              <div class="person-sub">未回収 ${info.count}件（タップして明細を表示）</div>
+            </div>
+            <div class="person-total">${formatYen(info.total)}</div>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('[data-jump-person]').forEach(card => {
+          card.addEventListener('click', () => {
+            currentPersonFilter = card.dataset.jumpPerson;
+            currentView = 'unsettled';
+            updateViewButtons();
+            render();
+          });
+        });
+      } else {
+        document.getElementById('personFilterBar').style.display = 'none';
+        const settled = byCat
+          .filter(i => i.settled)
+          .sort((a, b) => (b.settledDate || '').localeCompare(a.settledDate || '') || b.createdAt - a.createdAt);
+
+        if (settled.length === 0) {
+          container.innerHTML = `<div class="empty-state">回収済みの履歴はありません。<br>（回収から ${state.settings.retentionDays}日 経過で自動削除）</div>`;
+          return;
+        }
+
+        container.innerHTML = settled.map(item => `
+          <article class="item-card settled">
+            <div class="check-wrap">
+              <button type="button" class="check-btn checked" data-toggle="${item.id}" title="未回収に戻す">✓</button>
+            </div>
+            <div class="item-body">
+              <div class="item-meta">
+                <span class="badge ${badgeClass(item.category)}">${escapeHtml(item.category)}</span>
+                <span class="item-date">${escapeHtml(item.date)} → 回収 ${escapeHtml(item.settledDate || '-')}</span>
+              </div>
+              <div class="item-person">${escapeHtml(item.person)}</div>
+              <div class="item-title">${escapeHtml(item.title)}</div>
+              ${item.note ? `<div class="item-note">${escapeHtml(item.note)}</div>` : ''}
+            </div>
+            <div class="item-right">
+              <div class="item-amount">${formatYen(item.amount)}</div>
+              <div class="item-actions">
+                <button type="button" class="mini-btn undo" data-toggle="${item.id}">戻す</button>
+                <button type="button" class="mini-btn del" data-delete="${item.id}">削除</button>
+              </div>
+            </div>
+          </article>
+        `).join('');
+      }
+
+      // イベント接続
+      container.querySelectorAll('[data-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => toggleSettled(btn.dataset.toggle));
+      });
+      container.querySelectorAll('[data-edit]').forEach(btn => {
+        btn.addEventListener('click', () => openItemModal(btn.dataset.edit));
+      });
+      container.querySelectorAll('[data-delete]').forEach(btn => {
+        btn.addEventListener('click', () => deleteItem(btn.dataset.delete));
+      });
+    }
+
+    function updateViewButtons() {
+      document.querySelectorAll('.view-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === currentView);
+      });
+    }
+
+    function render() {
+      renderSummary();
+      renderList();
+    }
+
+    function toggleSettled(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+
+      const prevSettled = item.settled;
+      const prevDate = item.settledDate;
+
+      item.settled = !item.settled;
+      item.settledDate = item.settled ? todayStr() : null;
+      saveState();
+      render();
+
+      showToast(
+        item.settled ? `「${item.title}」を回収済みにしました` : `「${item.title}」を未回収に戻しました`,
+        () => {
+          item.settled = prevSettled;
+          item.settledDate = prevDate;
+          saveState();
+          render();
+        }
+      );
+    }
+
+    function deleteItem(id) {
+      const idx = state.items.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      const removed = state.items[idx];
+      if (!confirm(`「${removed.title}（${formatYen(removed.amount)}）」を削除しますか？`)) return;
+      state.items.splice(idx, 1);
+      saveState();
+      render();
+      showToast('削除しました', () => {
+        state.items.splice(idx, 0, removed);
+        saveState();
+        render();
+      });
+    }
+
+    function setCatRadio(val) {
+      document.getElementById('fieldCategory').value = val;
+      document.querySelectorAll('#catRadioGroup .cat-radio').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.value === val);
+      });
+    }
+
+    function renderQuickPeopleChips() {
+      const wrap = document.getElementById('personQuickChips');
+      const set = new Set(state.settings.presetPeople.map(p => p.trim()).filter(Boolean));
+      state.items.forEach(i => {
+        if (i.person && i.person.trim()) set.add(i.person.trim());
+      });
+      const list = [...set].slice(0, 12);
+      wrap.innerHTML = list.map(name => `<button type="button" class="quick-chip" data-name="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('');
+      wrap.querySelectorAll('.quick-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('fieldPerson').value = btn.dataset.name;
+        });
+      });
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function openItemModal(editId = null) {
+      const titleEl = document.getElementById('itemModalTitle');
+      const saveBtn = document.getElementById('saveItemBtn');
+      const editInput = document.getElementById('editId');
+
+      renderQuickPeopleChips();
+
+      if (editId) {
+        const item = state.items.find(i => i.id === editId);
+        if (!item) return;
+        titleEl.textContent = '内容を編集';
+        saveBtn.textContent = '更新する';
+        editInput.value = item.id;
+        setCatRadio(item.category);
+        document.getElementById('fieldDate').value = item.date;
+        document.getElementById('fieldPerson').value = item.person;
+        document.getElementById('fieldTitle').value = item.title;
+        document.getElementById('fieldAmount').value = item.amount;
+        document.getElementById('fieldNote').value = item.note || '';
+      } else {
+        titleEl.textContent = '立替・貸付を登録';
+        saveBtn.textContent = '登録する';
+        editInput.value = '';
+        setCatRadio(currentCat === 'all' ? '家庭' : currentCat);
+        document.getElementById('fieldDate').value = todayStr();
+        document.getElementById('fieldPerson').value = '';
+        document.getElementById('fieldTitle').value = '';
+        document.getElementById('fieldAmount').value = '';
+        document.getElementById('fieldNote').value = '';
+      }
+
+      openModal('itemModal');
+    }
+
+    // フォーム送信
+    document.getElementById('itemForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editId').value;
+      const payload = {
+        category: document.getElementById('fieldCategory').value,
+        date: document.getElementById('fieldDate').value,
+        person: document.getElementById('fieldPerson').value.trim(),
+        title: document.getElementById('fieldTitle').value.trim(),
+        amount: Math.round(Number(document.getElementById('fieldAmount').value) || 0),
+        note: document.getElementById('fieldNote').value.trim()
+      };
+
+      if (!payload.person || !payload.title || payload.amount <= 0) return;
+
+      if (editId) {
+        const item = state.items.find(i => i.id === editId);
+        if (item) Object.assign(item, payload);
+        showToast('更新しました');
+      } else {
+        state.items.push({
+          id: 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          ...payload,
+          settled: false,
+          settledDate: null,
+          createdAt: Date.now()
+        });
+        showToast('登録しました');
+      }
+
+      saveState();
+      closeModal('itemModal');
+      render();
+    });
+
+    // 区分ラジオ
+    document.querySelectorAll('#catRadioGroup .cat-radio').forEach(btn => {
+      btn.addEventListener('click', () => setCatRadio(btn.dataset.value));
+    });
+
+    // 区分タブ
+    document.querySelectorAll('#catTabs .cat-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        currentCat = tab.dataset.cat;
+        document.querySelectorAll('#catTabs .cat-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentPersonFilter = 'all';
+        render();
+      });
+    });
+
+    // ビュー切り替え
+    document.querySelectorAll('.view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentView = btn.dataset.view;
+        updateViewButtons();
+        render();
+      });
+    });
+
+    // モーダル開閉
+    document.getElementById('openAddModalBtn').addEventListener('click', () => openItemModal(null));
+    document.getElementById('openSettingsBtn').addEventListener('click', () => {
+      document.getElementById('presetPeopleInput').value = state.settings.presetPeople.join(',');
+      document.getElementById('retentionDaysInput').value = state.settings.retentionDays;
+      openModal('settingsModal');
+    });
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach(bd => {
+      bd.addEventListener('click', (e) => {
+        if (e.target === bd) bd.classList.remove('open');
+      });
+    });
+
+    // 設定保存
+    document.getElementById('savePresetBtn').addEventListener('click', () => {
+      const raw = document.getElementById('presetPeopleInput').value;
+      state.settings.presetPeople = raw.split(/[,、]/).map(s => s.trim()).filter(Boolean);
+      saveState();
+      showToast('候補を保存しました');
+    });
+
+    document.getElementById('saveRetentionBtn').addEventListener('click', () => {
+      const days = Math.max(7, Math.min(3650, Math.round(Number(document.getElementById('retentionDaysInput').value) || 180)));
+      state.settings.retentionDays = days;
+      saveState();
+      cleanupExpired();
+      render();
+      showToast(`自動削除を ${days}日 に設定しました`);
+    });
+
+    // エクスポート / インポート
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      downloadBlob(JSON.stringify(state, null, 2), `seisan_backup_${todayStr()}.json`, 'application/json');
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const header = ['日付', '区分', '相手', '内容', '金額', '状態', '回収日', 'メモ'];
+      const rows = state.items.map(i => [
+        i.date, i.category, i.person, i.title, i.amount,
+        i.settled ? '回収済み' : '未回収', i.settledDate || '', i.note || ''
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      downloadBlob(csv, `seisan_data_${todayStr()}.csv`, 'text/csv;charset=utf-8');
+    });
+
+    document.getElementById('importJsonBtn').addEventListener('click', () => {
+      document.getElementById('importFileInput').click();
+    });
+
+    document.getElementById('importFileInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!Array.isArray(parsed.items)) throw new Error('形式が不正です');
+          state = {
+            items: parsed.items,
+            settings: {
+              retentionDays: Number(parsed.settings?.retentionDays) || 180,
+              presetPeople: Array.isArray(parsed.settings?.presetPeople) ? parsed.settings.presetPeople : [...DEFAULT_SETTINGS.presetPeople]
+            }
+          };
+          saveState();
+          cleanupExpired();
+          render();
+          closeModal('settingsModal');
+          showToast('データを復元しました');
+        } catch (err) {
+          alert('読み込みに失敗しました。バックアップJSONファイルを選択してください。');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('clearAllBtn').addEventListener('click', () => {
+      if (!confirm('登録されているすべてのデータを消去します。よろしいですか？')) return;
+      state.items = [];
+      saveState();
+      render();
+      closeModal('settingsModal');
+      showToast('すべてのデータを消去しました');
+    });
+
+    // 初期化
+    cleanupExpired();
+    render();
+  })();
+</script>
+</body>
+</html>
